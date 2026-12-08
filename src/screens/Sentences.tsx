@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useKeys } from '../lib/wide';
 import { go } from '../App';
 import { Icon, ToggleTile } from '../components';
 import { GameTopBar, PracticeDone, RoundSheet, roundLabel, useRound } from '../components/game';
@@ -67,6 +68,11 @@ export default function Sentences({ game }: { game: Game }) {
 
   const item = phase === 'play' ? items[queue[i]] : undefined;
   useEffect(() => { if (item && game === 'build' && help.audio) speak(item.s.hz); }, [item?.s.id, i]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useKeys(phase === 'play' && !sheet ? {
+    Enter: () => (result ? next() : check()),
+    Backspace: () => { if (!result) setPlaced((p) => p.slice(0, -1)); },
+  } : {}, [phase, sheet, result, placed, item, i]);
 
   if (store.error?.status === 401) return <KeyPrompt onDone={() => void store.retry()} />;
 

@@ -11,6 +11,7 @@ import { read, write } from '../lib/storage';
 import { localToday } from '../../shared/srs';
 import { lessonList, pickWords } from '../../shared/rounds';
 import { PAIRS_SIZE, type Word } from '../../shared/types';
+import { useKeys } from '../lib/wide';
 import KeyPrompt from './KeyPrompt';
 
 type Side = 'hz' | 'en' | 'py' | 'au';
@@ -120,6 +121,13 @@ export default function Match() {
     return <Icon.Speaker size={28} color="currentColor" />;
   };
 
+  // Computer: 1–8 pick on the left, A–H on the right.
+  const KEYS_R = 'abcdefgh';
+  useKeys(phase === 'play' && !sheet ? Object.fromEntries([
+    ...left.map((k, n) => [String(n + 1), () => pickL(k)]),
+    ...right.map((k, n) => [KEYS_R[n], () => pickR(k)]),
+  ]) : {}, [phase, sheet, left, right, selL, selR, matched, wrong]);
+
   if (store.error?.status === 401) return <KeyPrompt onDone={() => void store.retry()} />;
   const label = roundLabel(round, PT.short);
   const firstTry = [...matched].filter((k) => !missed.has(k)).length;
@@ -168,7 +176,8 @@ export default function Match() {
                       return (
                         <button key={k} type="button" onClick={() => pick(k)} aria-pressed={t.pressed} disabled={matched.has(k)}
                           aria-label={kind === 'au' ? `Play sound ${i + 1}` : kind === 'hz' ? `${w.hz}, ${w.py}` : undefined}
-                          style={{ height: tileH, flex: 'none', padding: '0 8px', borderRadius: 14, border: '2px solid var(--ink)', background: t.bg, color: t.fg, opacity: t.op, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', transition: 'background .15s ease', overflow: 'hidden' }}>
+                          style={{ position: 'relative', height: tileH, flex: 'none', padding: '0 8px', borderRadius: 14, border: '2px solid var(--ink)', background: t.bg, color: t.fg, opacity: t.op, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', transition: 'background .15s ease', overflow: 'hidden' }}>
+                          {!matched.has(k) && <kbd className="kbd wide-only tile-key" aria-hidden="true">{side === 'l' ? i + 1 : 'ABCDEFGH'[i]}</kbd>}
                           {face(w, kind as Side)}
                         </button>
                       );

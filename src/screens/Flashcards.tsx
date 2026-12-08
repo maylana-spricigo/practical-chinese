@@ -113,14 +113,16 @@ export default function Flashcards({ mode }: { mode: 'round' | 'review' }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (phase !== 'play' || sheet) return;
+      if (phase !== 'play' || sheet || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as HTMLElement | null)?.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
       if (e.key === 'ArrowRight') decide(true);
+      else if ((e.key === 'p' || e.key === 'P') && current) speak(current.hz);
       else if (e.key === 'ArrowLeft') decide(false);
       else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setFlipped((f) => !f); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, sheet, decide]);
+  }, [phase, sheet, decide, current]);
 
   const startOver = (ids: number[]) => { setOrder(ids); setI(0); setFlipped(false); setMissed([]); setChanges([]); setPhase('play'); };
 
@@ -240,7 +242,10 @@ export default function Flashcards({ mode }: { mode: 'round' | 'review' }) {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <p className="hand muted" style={{ margin: 0, textAlign: 'center', fontSize: 16 }}>drag the card — or tap below</p>
+              <p className="hand muted phone-only" style={{ margin: 0, textAlign: 'center', fontSize: 16 }}>drag the card — or tap below</p>
+              <p className="muted wide-only" style={{ margin: '12px 0 0', justifyContent: 'center', alignItems: 'center', gap: 14, fontSize: 13 }}>
+                <span><kbd className="kbd">Space</kbd> flip</span><span><kbd className="kbd">←</kbd> forgot</span><span><kbd className="kbd">→</kbd> I know it</span><span><kbd className="kbd">P</kbd> sound</span><span><kbd className="kbd">Esc</kbd> leave</span>
+              </p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
                 <AnswerButton knew={false} count={forgot} onClick={() => decide(false)} />
                 <AnswerButton knew count={known} onClick={() => decide(true)} />

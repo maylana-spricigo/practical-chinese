@@ -1,47 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { Game, Length, Level } from '../../shared/types';
 import { read, write } from './storage';
 
-/** Study settings: the starting point for every game. */
+/** A game's topic, difficulty and length. */
 export interface StudySettings {
   cat: string; // 'all' or a Notion topic name
   level: Level;
   len: Length;
 }
-/** A game's round: Study settings plus, for word games, the lessons to practise (none = all). */
+/** A game's round: topic, difficulty and length plus, for word games, the lessons to practise (none = all). */
 export interface Round extends StudySettings { lessons?: string[] }
 
-const KEY = 'pc.settings';
+/** Where every game starts until you change its round. */
 export const DEFAULTS: StudySettings = { cat: 'all', level: 'medium', len: 'short' };
+export const DEFAULT_LABEL = 'All · Medium · Short';
 
-export function loadSettings(): StudySettings {
-  const v = read<Partial<StudySettings> | null>(KEY, null);
-  return { cat: v?.cat ?? DEFAULTS.cat, level: v?.level ?? DEFAULTS.level, len: v?.len ?? DEFAULTS.len };
-}
-
-export function saveSettings(s: StudySettings) {
-  write(KEY, s);
-  window.dispatchEvent(new Event('pc-settings'));
-}
-
-export function useSettings(): [StudySettings, (s: StudySettings) => void] {
-  const [s, set] = useState(loadSettings);
-  useEffect(() => {
-    const on = () => set(loadSettings());
-    window.addEventListener('pc-settings', on);
-    return () => window.removeEventListener('pc-settings', on);
-  }, []);
-  const save = useCallback((next: StudySettings) => { saveSettings(next); set(next); }, []);
-  return [s, save];
-}
-
-/** Each game remembers its own round (topic, difficulty, length); it starts from Study settings. */
+/** Each game remembers its own round (lessons, topic, difficulty, length). */
 export function loadRound(game: Game): Round {
   const v = read<Partial<Round> | null>(`pc.round.${game}`, null);
-  return v ? { ...loadSettings(), ...v } : loadSettings();
+  return { ...DEFAULTS, lessons: [], ...(v ?? {}) };
 }
 export function saveRound(game: Game, r: Round) { write(`pc.round.${game}`, r); }
-export function resetRound(game: Game): Round { write(`pc.round.${game}`, null); return loadSettings(); }
 
 /** In-game options (pinyin, audio…), remembered per game. */
 type Widen<T> = { [K in keyof T]: T[K] extends boolean ? boolean : T[K] };

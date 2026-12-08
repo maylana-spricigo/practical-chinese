@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react';
-import { TabBar } from './components';
+import { useEffect, useMemo, useState } from 'react';
+import { SideNav, TabBar } from './components';
+import { ART } from './illustrations';
+import { streak } from './lib/history';
+import { useStore } from './lib/store';
+import { useWide } from './lib/wide';
+import { isDue, localToday } from '../shared/srs';
 import Home from './screens/Home';
 import Settings from './screens/Settings';
 import Flashcards from './screens/Flashcards';
@@ -33,18 +38,40 @@ export default function App() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
 
+  const wide = useWide();
   const path = r.split('?')[0];
-  if (path === 'match') return <div className="app"><Match /></div>;
-  if (path === 'partners') return <div className="app"><Partners /></div>;
-  if (path === 'build' || path === 'ask') return <div className="app"><Sentences key={path} game={path} /></div>;
-  if (path === 'settings') return <div className="app"><Settings /></div>;
-  if (path === 'flashcards' || path === 'review') return <div className="app"><Flashcards key={path} mode={path === 'review' ? 'review' : 'round'} /></div>;
+  // Games take the whole screen (a centered column on computers).
+  const game = path === 'match' ? <Match /> : path === 'partners' ? <Partners /> : path === 'build' || path === 'ask' ? <Sentences key={path} game={path} />
+    : path === 'flashcards' || path === 'review' ? <Flashcards key={path} mode={path === 'review' ? 'review' : 'round'} /> : null;
+  if (game) return <div className={wide ? 'app focus' : 'app'}><EscHome />{game}</div>;
 
-  const tab = path === 'dictionary' || path === 'bookshelf' || path === 'progress' ? path : 'practice';
+  const tab = path === 'settings' ? 'settings' : path === 'dictionary' || path === 'bookshelf' || path === 'progress' ? path : 'practice';
+  const screen = tab === 'practice' ? <Home /> : tab === 'dictionary' ? <Dictionary key={r} /> : tab === 'progress' ? <Progress /> : tab === 'settings' ? <Settings /> : <ComingSoon tab={tab} />;
+  if (wide) return <div className="app wide"><WideNav active={tab} /><div className="wide-main">{screen}</div></div>;
+  if (tab === 'settings') return <div className="app"><Settings /></div>;
   return (
     <div className="app">
-      {tab === 'practice' ? <Home /> : tab === 'dictionary' ? <Dictionary key={r} /> : tab === 'progress' ? <Progress /> : <ComingSoon tab={tab} />}
+      {screen}
       <TabBar active={tab} go={go} />
     </div>
   );
+}
+
+function WideNav({ active }: { active: string }) {
+  const words = useStore('words');
+  const due = useMemo(() => (words.items ? words.items.filter((w) => isDue(w, localToday())).length : null), [words.items]);
+  return <SideNav active={active} go={go} streak={streak()} due={due} appIcon={ART.appIcon} />;
+}
+
+/** Esc leaves a game on computers (unless a dialog is open: Esc is ignored there). */
+function EscHome() {
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('[role="dialog"]')) return;
+      go('');
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+  return null;
 }

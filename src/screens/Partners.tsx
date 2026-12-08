@@ -11,6 +11,7 @@ import { enqueue, useSync } from '../lib/sync';
 import { localToday } from '../../shared/srs';
 import { lessonList, pickPartners, shuffle, type Partner } from '../../shared/rounds';
 import { PAIRS_SIZE } from '../../shared/types';
+import { useKeys } from '../lib/wide';
 import KeyPrompt from './KeyPrompt';
 
 // Word Partners (搭配 dāpèi): which words go together — 喝 → 茶, 坐 → 公共汽车.
@@ -102,6 +103,13 @@ export default function Partners() {
     };
   };
 
+  // Computer: 1–8 pick on the left, A–H on the right.
+  const KEYS_R = 'abcdefgh';
+  useKeys(phase === 'play' && !sheet ? Object.fromEntries([
+    ...left.map((k, n) => [String(n + 1), () => pickL(k)]),
+    ...right.map((k, n) => [KEYS_R[n], () => pickR(k)]),
+  ]) : {}, [phase, sheet, left, right, selL, selR, matched, wrong]);
+
   if (store.error?.status === 401) return <KeyPrompt onDone={() => void store.retry()} />;
   const firstTry = [...matched].filter((k) => !missed.has(k)).length;
 
@@ -143,13 +151,14 @@ export default function Partners() {
               <div style={{ position: 'absolute', inset: 0, display: 'flex', justifyContent: 'space-between' }}>
                 {([['l', left, pickL, 'a', 'Words'], ['r', right, pickR, 'b', 'Partners']] as const).map(([side, ids, pick, which, aria]) => (
                   <div key={side} role="group" aria-label={aria} style={{ width: colW, display: 'flex', flexDirection: 'column', gap: GAP }}>
-                    {ids.map((k) => {
+                    {ids.map((k, i) => {
                       const t = tileStyle(k, side);
                       const w = pairs[k][which];
                       const sub = [opt.pinyin && w.py, opt.meaning && w.en].filter(Boolean).join(' · ');
                       return (
                         <button key={k} type="button" onClick={() => pick(k)} aria-pressed={t.pressed} disabled={matched.has(k)} aria-label={`${w.hz}, ${w.py}`}
-                          style={{ height: tileH, flex: 'none', padding: '0 8px', borderRadius: 14, border: '2px solid var(--ink)', background: t.bg, color: t.fg, opacity: t.op, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, textAlign: 'center', transition: 'background .15s ease', overflow: 'hidden' }}>
+                          style={{ position: 'relative', height: tileH, flex: 'none', padding: '0 8px', borderRadius: 14, border: '2px solid var(--ink)', background: t.bg, color: t.fg, opacity: t.op, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, textAlign: 'center', transition: 'background .15s ease', overflow: 'hidden' }}>
+                          {!matched.has(k) && <kbd className="kbd wide-only tile-key" aria-hidden="true">{side === 'l' ? i + 1 : 'ABCDEFGH'[i]}</kbd>}
                           <span lang="zh-Hans" className="hz" style={{ fontSize: w.hz.length > 3 ? 20 : 26, lineHeight: 1 }}>{w.hz}</span>
                           {sub && <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.8, lineHeight: 1.1 }}>{sub}</span>}
                         </button>

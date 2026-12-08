@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { go } from '../App';
 import { Icon, Sheet } from '../components';
 import { DEMO } from '../lib/api';
-import { LEVELS, loadRound, loadSettings, saveRound, type Round } from '../lib/settings';
+import { DEFAULTS, DEFAULT_LABEL, LEVELS, loadRound, saveRound, type Round } from '../lib/settings';
 import type { useSync } from '../lib/sync';
 import { GAME_COUNTS, GAME_UNIT, TOPICS, type Game } from '../../shared/types';
 
@@ -91,8 +91,8 @@ export function RoundSheet({ game, title, zh, py, round, lessons, onApply, onClo
       </div>
       {children && <><p style={label}>During the game</p>{children}</>}
       <button type="button" className="btn btn-dark" onClick={() => (changed ? onApply(d) : onClose())}>{changed ? 'Start new round' : 'Done'}</button>
-      <button type="button" onClick={() => setD({ ...loadSettings(), lessons: [] })} style={{ minHeight: 44, border: 'none', background: 'transparent', fontSize: 13, color: 'var(--grey)' }}>
-        Reset to <span style={{ fontWeight: 600, color: 'var(--ink)', textDecoration: 'underline' }}>Study settings</span> defaults
+      <button type="button" onClick={() => setD({ ...DEFAULTS, lessons: [] })} style={{ minHeight: 44, border: 'none', background: 'transparent', fontSize: 13, color: 'var(--grey)' }}>
+        Reset to defaults <span style={{ fontWeight: 600, color: 'var(--ink)' }}>· {DEFAULT_LABEL}</span>
       </button>
     </Sheet>
   );

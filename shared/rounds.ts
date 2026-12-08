@@ -110,3 +110,31 @@ export function computeStats(words: Word[], today: string): FullStats {
   stats.byTopic = [...topics.values()].sort((a, b) => b.total - a.total);
   return stats;
 }
+
+/** The course books ("disciplinas") used in the Lesson column, in the order the course uses them. */
+export const COURSES = [
+  { name: 'Integrated', zh: '综合', py: 'zōnghé' },
+  { name: 'Speaking', zh: '口语', py: 'kǒuyǔ' },
+  { name: 'Workplace', zh: '职场', py: 'zhíchǎng' },
+  { name: 'Reading', zh: '阅读', py: 'yuèdú' },
+];
+const LESSON_CODE = /^[A-Z]\d+$/;
+export const isLessonCode = (l: string) => LESSON_CODE.test(l);
+
+/** Known / Learning / New per course book. A word in two books counts in both. */
+export function courseStats(words: Word[]): (TopicStat & { zh: string; py: string })[] {
+  const order = COURSES.map((c) => c.name);
+  const map = new Map<string, TopicStat>();
+  for (const w of words) {
+    for (const l of new Set(w.lessons ?? [])) {
+      if (isLessonCode(l)) continue;
+      const s = map.get(l) ?? { topic: l, total: 0, New: 0, Learning: 0, Known: 0 };
+      s.total++; s[w.status]++;
+      map.set(l, s);
+    }
+  }
+  const rank = (n: string) => (order.includes(n) ? order.indexOf(n) : 99);
+  return [...map.values()]
+    .sort((a, b) => rank(a.topic) - rank(b.topic) || a.topic.localeCompare(b.topic))
+    .map((s) => ({ ...s, zh: COURSES.find((c) => c.name === s.topic)?.zh ?? '', py: COURSES.find((c) => c.name === s.topic)?.py ?? '' }));
+}

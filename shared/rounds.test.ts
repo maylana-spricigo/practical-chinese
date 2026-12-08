@@ -58,3 +58,12 @@ describe('lessons', () => {
     expect(lessonList(ws)).toEqual(['I3', 'S5', 'S6', 'S7']);
   });
 });
+
+import { courseStats } from './rounds';
+describe('courseStats', () => {
+  it('counts each word in every course book it belongs to, ignoring lesson codes', () => {
+    const w = (id: string, status: 'New' | 'Learning' | 'Known', lessons: string[]) => ({ id, hz: id, py: '', en: '', status, topics: [], lessons, timesKnown: 0, timesForgot: 0 }) as any;
+    const r = courseStats([w('a', 'Known', ['Integrated', 'I1']), w('b', 'New', ['Integrated', 'Speaking', 'S2']), w('c', 'Learning', ['Reading'])]);
+    expect(r.map((x) => [x.topic, x.total, x.Known, x.New])).toEqual([['Integrated', 2, 1, 1], ['Speaking', 1, 0, 1], ['Reading', 1, 0, 0]]);
+  });
+});

@@ -4,9 +4,8 @@ import { SectionHead } from '../components';
 import { ErrorState, Loading } from '../components/states';
 import { roundsPlayed, streak, weekActivity } from '../lib/history';
 import { useStore } from '../lib/store';
-import { computeStats } from '../../shared/rounds';
+import { computeStats, courseStats } from '../../shared/rounds';
 import { localToday } from '../../shared/srs';
-import { TOPICS } from '../../shared/types';
 import KeyPrompt from './KeyPrompt';
 
 const pct = (a: number, b: number) => (b ? `${(a / b) * 100}%` : '0%');
@@ -14,6 +13,7 @@ const pct = (a: number, b: number) => (b ? `${(a / b) * 100}%` : '0%');
 export default function Progress() {
   const store = useStore('words');
   const stats = useMemo(() => (store.items ? computeStats(store.items, localToday()) : null), [store.items]);
+  const courses = useMemo(() => (store.items ? courseStats(store.items) : []), [store.items]);
   const error = stats ? null : store.error;
 
   if (store.error?.status === 401) return <KeyPrompt onDone={() => void store.retry()} />;
@@ -23,7 +23,7 @@ export default function Progress() {
 
   return (
     <main className="screen">
-      <div className="scroll" style={{ padding: '24px 16px 24px', gap: 24 }}>
+      <div className="scroll prog" style={{ padding: '24px 16px 24px', gap: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
           <div>
             <h1 className="serif" style={{ margin: 0, fontSize: 34, lineHeight: 1 }}>Progress</h1>
@@ -37,7 +37,8 @@ export default function Progress() {
 
         {stats && (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+            <div className="prog-top">
+            <div className="prog-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
               <Tile n={streak()} label="day streak" bg="var(--pink)" />
               <Tile n={roundsPlayed()} label="rounds played" bg="var(--paper)" />
               <Tile n={stats.byStatus.Known} label="words known" bg="var(--sage)" />
@@ -50,8 +51,12 @@ export default function Progress() {
               </span>
               {stats.due > 0 && <span style={{ flex: 'none', minHeight: 44, padding: '0 14px', borderRadius: 10, background: 'var(--ink)', color: 'var(--cream)', display: 'flex', alignItems: 'center', fontFamily: 'var(--hand)', fontSize: 18 }}>Review →</span>}
             </button>
+            </div>
 
-            <section className="sec" aria-labelledby="st-h" style={{ gap: 12 }}>
+            <div className="prog-cols">
+            <div className="prog-col">
+
+            <section className="sec prog-card" aria-labelledby="st-h" style={{ gap: 12 }}>
               <SectionHead id="st-h" title="Your words" right={<p>{stats.total} in your dictionary</p>} />
               <div role="img" aria-label={`${stats.byStatus.Known} known, ${stats.byStatus.Learning} learning, ${stats.byStatus.New} new`} style={{ height: 22, border: '2px solid var(--ink)', borderRadius: 8, overflow: 'hidden', display: 'flex', background: 'var(--paper)' }}>
                 <span style={{ width: pct(stats.byStatus.Known, stats.total), background: 'var(--sage)' }} />
@@ -68,8 +73,8 @@ export default function Progress() {
               </div>
             </section>
 
-            <section className="sec" aria-labelledby="wk-h" style={{ gap: 12 }}>
-              <SectionHead id="wk-h" title="This week" right={<p>answers on this phone</p>} />
+            <section className="sec prog-card" aria-labelledby="wk-h" style={{ gap: 12 }}>
+              <SectionHead id="wk-h" title="This week" right={<p>answers on this device</p>} />
               <div role="img" aria-label={week.map((d) => `${d.label} ${d.count}`).join(', ')} style={{ background: 'var(--paper)', border: '2px solid var(--ink)', borderRadius: 16, padding: '14px 12px 10px', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8, alignItems: 'end', height: 150 }}>
                 {week.map((d, i) => (
                   <div key={i} style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
@@ -81,14 +86,17 @@ export default function Progress() {
               </div>
             </section>
 
-            <section className="sec" aria-labelledby="tp-h">
-              <SectionHead id="tp-h" title="By topic" right={<p>known / total</p>} />
+            </div>
+
+            <section className="sec prog-card" aria-labelledby="tp-h">
+              <SectionHead id="tp-h" title="By course" right={<p>known / total</p>} />
+              <p className="muted" style={{ margin: '-4px 0 0', fontSize: 13 }}><span className="hz" style={{ fontWeight: 400 }}>课程</span> · kèchéng</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {stats.byTopic.map((t) => (
-                  <button key={t.topic} type="button" onClick={() => go(`dictionary?topic=${encodeURIComponent(t.topic)}`)} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0', border: 'none', background: 'transparent', textAlign: 'left' }}>
+                {courses.map((t) => (
+                  <button key={t.topic} type="button" onClick={() => go(`dictionary?lesson=${encodeURIComponent(t.topic)}`)} aria-label={`${t.topic}: ${t.Known} of ${t.total} known. Open these words in the Dictionary`} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0', border: 'none', background: 'transparent', textAlign: 'left' }}>
                     <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%' }}>
-                      <span style={{ fontSize: 14, fontWeight: 600 }}><span className="hz" style={{ fontSize: 16 }}>{TOPICS.find((x) => x.name === t.topic)?.zh}</span> {t.topic}</span>
-                      <span className="muted" style={{ fontSize: 13 }}>{t.Known} / {t.total}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}><span className="hz" style={{ fontSize: 16 }}>{t.zh}</span> {t.topic} {t.py && <span className="muted" style={{ fontSize: 12, fontWeight: 500 }}>{t.py}</span>}</span>
+                      <span className="muted" style={{ fontSize: 13 }}>{t.Known} / {t.total} ›</span>
                     </span>
                     <span aria-hidden="true" style={{ width: '100%', height: 12, border: '1.5px solid var(--ink)', borderRadius: 6, overflow: 'hidden', display: 'flex', background: 'var(--paper)' }}>
                       <span style={{ width: pct(t.Known, t.total), background: 'var(--sage)' }} />
@@ -97,9 +105,11 @@ export default function Progress() {
                     </span>
                   </button>
                 ))}
-                {stats.byTopic.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Tag your words with a Topic in Notion to see them here.</p>}
+                {courses.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Fill the Lesson column in Notion (Integrated, Speaking, Workplace, Reading) to see your courses here.</p>}
               </div>
+              {courses.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.35 }}>From the Lesson column in Notion. A word taught in two courses counts in both.</p>}
             </section>
+            </div>
           </>
         )}
       </div>
