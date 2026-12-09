@@ -22,6 +22,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const out: BooksResponse = { texts: texts.map(toText).filter((t) => t.title), patterns: patterns.map(toPattern).filter((p) => p.p) };
     res.status(200).json(out);
   } catch (err) {
+    if ((err as any)?.code === 'object_not_found') {
+      return res.status(502).json({ error: 'not_shared', message: 'The app can’t see 课文 · Texts or 语法 yet. In Notion, open each database, tap ••• → Connections and add “Practical Chinese”' });
+    }
     fail(res, err);
   }
 }
