@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { go } from '../App';
+import { go, routeParams } from '../App';
 import { Icon, Sheet } from '../components';
 import { DEMO } from '../lib/api';
 import { DEFAULTS, DEFAULT_LABEL, LEVELS, loadRound, saveRound, type Round } from '../lib/settings';
@@ -8,7 +8,14 @@ import { GAME_COUNTS, GAME_UNIT, TOPICS, type Game } from '../../shared/types';
 
 /** The round a game plays (remembered per game) and a counter that starts a new round when it changes. */
 export function useRound(game: Game) {
-  const [round, setRound] = useState<Round>(() => loadRound(game));
+  const [round, setRound] = useState<Round>(() => {
+    // Opened from a lesson ("Practise this lesson"): play that lesson's words.
+    const lessons = routeParams().getAll('lesson');
+    if (!lessons.length) return loadRound(game);
+    const r: Round = { ...loadRound(game), cat: 'all', lessons };
+    saveRound(game, r);
+    return r;
+  });
   const [epoch, setEpoch] = useState(0);
   return {
     round, epoch,

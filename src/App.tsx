@@ -9,6 +9,8 @@ import Home from './screens/Home';
 import Settings from './screens/Settings';
 import Flashcards from './screens/Flashcards';
 import ComingSoon from './screens/ComingSoon';
+import Bookshelf from './screens/Bookshelf';
+import BookText from './screens/BookText';
 import Dictionary from './screens/Dictionary';
 import Progress from './screens/Progress';
 import Match from './screens/Match';
@@ -45,10 +47,12 @@ export default function App() {
     : path === 'flashcards' || path === 'review' ? <Flashcards key={path} mode={path === 'review' ? 'review' : 'round'} /> : null;
   if (game) return <div className={wide ? 'app focus' : 'app'}><EscHome />{game}</div>;
 
-  const tab = path === 'settings' ? 'settings' : path === 'dictionary' || path === 'bookshelf' || path === 'progress' ? path : 'practice';
-  const screen = tab === 'practice' ? <Home /> : tab === 'dictionary' ? <Dictionary key={r} /> : tab === 'progress' ? <Progress /> : tab === 'settings' ? <Settings /> : <ComingSoon tab={tab} />;
+  const tab = path === 'settings' ? 'settings' : path === 'text' ? 'bookshelf' : path === 'dictionary' || path === 'bookshelf' || path === 'progress' ? path : 'practice';
+  const screen = tab === 'practice' ? <Home /> : tab === 'dictionary' ? <Dictionary key={r} /> : tab === 'progress' ? <Progress /> : tab === 'settings' ? <Settings />
+    : tab === 'bookshelf' ? (path === 'text' ? <BookText key={r} /> : <Bookshelf key={r} />) : <ComingSoon tab={tab} />;
   if (wide) return <div className="app wide"><WideNav active={tab} /><div className="wide-main">{screen}</div></div>;
   if (tab === 'settings') return <div className="app"><Settings /></div>;
+  if (path === 'text') return <div className="app">{screen}</div>;
   return (
     <div className="app">
       {screen}
