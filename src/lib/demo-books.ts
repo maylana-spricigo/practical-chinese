@@ -13,10 +13,10 @@ const texts: BookText[] = [
 ];
 
 const patterns: Pattern[] = [
-  { id: 'g1', p: '主语 + 在 + 地点 + 动词', py: 'zhǔyǔ + zài + dìdiǎn + dòngcí', m: 'do something at / in a place', x: 'The place with 在 comes BEFORE the verb: 我在北京语言大学学习, 他在公司工作. ✗ 我学习在北京.', lessons: ['S8', 'R3', 'W12'], texts: ['t-s8', 't-r3', 't-w12'] },
-  { id: 'g2', p: '……吧', py: '… ba', m: 'let’s … / …, right? (soft ending)', x: '吧 at the end softens the sentence. Suggestion: 我们一起吃饭吧. Mild request: 我扫你吧.', lessons: ['I6', 'I11', 'R3', 'W12'], texts: ['t-i6', 't-i11', 't-r3', 't-w12'] },
-  { id: 'g3', p: '请 + 动词', py: 'qǐng + dòngcí', m: 'please (do …)', x: '请 goes before the verb to make a polite request: 请进, 请稍等, 请多指教.', lessons: ['S1', 'W12'], texts: ['t-s1', 't-w12'] },
-  { id: 'g4', p: 'A 还是 B？', py: 'A háishi B?', m: 'A or B? (in questions)', x: '还是 means “or” only in questions that offer a choice: 你扫我还是我扫你？ No 吗 at the end.', lessons: ['W12'], texts: ['t-w12'] },
+  { id: 'g1', p: 'subject + 在 + place + verb', py: 'subject + zài + place + verb', m: 'do something at / in a place', x: 'The place with 在 comes BEFORE the verb: 我在北京语言大学学习, 他在公司工作. ✗ 我学习在北京.', lessons: ['S8', 'R3', 'W12'], texts: ['t-s8', 't-r3', 't-w12'] },
+  { id: 'g2', p: 'sentence + 吧', py: 'sentence + ba', m: 'let’s … / …, right? (soft ending)', x: '吧 at the end softens the sentence. Suggestion: 我们一起吃饭吧. Mild request: 我扫你吧.', lessons: ['I6', 'I11', 'R3', 'W12'], texts: ['t-i6', 't-i11', 't-r3', 't-w12'] },
+  { id: 'g3', p: '请 + verb', py: 'qǐng + verb', m: 'please (do …)', x: '请 goes before the verb to make a polite request: 请进, 请稍等, 请多指教.', lessons: ['S1', 'W12'], texts: ['t-s1', 't-w12'] },
+  { id: 'g4', p: 'option + 还是 + option？', py: 'option + háishi + option?', m: 'A or B? (in questions)', x: '还是 means “or” only in questions that offer a choice: 你扫我还是我扫你？ No 吗 at the end.', lessons: ['W12'], texts: ['t-w12'] },
 ];
 
 export const DEMO_BOOKS: BooksResponse = { texts, patterns };

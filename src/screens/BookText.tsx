@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { go, routeParams } from '../App';
 import { Icon } from '../components';
 import { ErrorState, Loading } from '../components/states';
 import { rememberText, setTextStatus, useBooks, useTextDetail } from '../lib/books';
 import { read, write } from '../lib/storage';
 import { speak } from '../lib/speak';
-import { useStore } from '../lib/store';
+import { patchWord, useStore } from '../lib/store';
+import { enqueue } from '../lib/sync';
+import WordPopover, { STATUS_BG } from '../components/WordPopover';
+import { localToday, manualStatus } from '../../shared/srs';
 import { useWide } from '../lib/wide';
-import { BOOK_COURSES, courseColor, TEXT_STATUSES, type Pattern, type TextDetail, type TextStatus } from '../../shared/books';
+import { BOOK_COURSES, courseColor, TEXT_STATUSES, tokenize, type Pattern, type TextDetail, type TextStatus } from '../../shared/books';
 import type { Word } from '../../shared/types';
+import type { Status } from '../../shared/srs';
 import KeyPrompt from './KeyPrompt';
 
 type Tab = 'text' | 'patterns' | 'notes' | 'words';
@@ -21,8 +25,8 @@ export default function BookText() {
   const detail = useTextDetail(id);
   const words = useStore('words');
   const [tab, setTab] = useState<Tab>(wide ? 'patterns' : 'text');
-  const [opt, setOptState] = useState(() => read('pc.opt.reader', { py: true, en: false }));
-  const setOpt = (patch: Partial<typeof opt>) => setOptState((o) => { const n = { ...o, ...patch }; write('pc.opt.reader', n); return n; });
+  const [opt, setOptState] = useState(() => read('pc.opt.reader.v2', { py: false, en: false }));
+  const setOpt = (patch: Partial<typeof opt>) => setOptState((o) => { const n = { ...o, ...patch }; write('pc.opt.reader.v2', n); return n; });
   const [saveErr, setSaveErr] = useState(false);
 
   useEffect(() => { if (id) rememberText(id); }, [id]);
@@ -81,7 +85,7 @@ export default function BookText() {
       ? <div style={{ display: 'flex', flexDirection: 'column', minHeight: 420, gap: 10 }}><ErrorState error={detail.error} what="text" onRetry={() => void detail.retry()} /></div>
       : null;
 
-  const textPane = d && <TextPane d={d} opt={opt} setOpt={setOpt} />;
+  const textPane = d && <TextPane d={d} opt={opt} setOpt={setOpt} words={words.items ?? []} />;
   const side = d && (
     <>
       {tab === 'patterns' && <Patterns list={patterns} />}
@@ -141,9 +145,22 @@ function PractiseBtn({ code, full }: { code: string; full?: boolean }) {
   );
 }
 
-function TextPane({ d, opt, setOpt }: { d: TextDetail; opt: { py: boolean; en: boolean }; setOpt: (p: Partial<{ py: boolean; en: boolean }>) => void }) {
+function TextPane({ d, opt, setOpt, words }: { d: TextDetail; opt: { py: boolean; en: boolean }; setOpt: (p: Partial<{ py: boolean; en: boolean }>) => void; words: Word[] }) {
   const all = d.parts.flatMap((p) => p.lines.map((l) => l.zh)).join('');
   const [shown, setShown] = useState<Record<number, boolean>>({});
+  const [lineOpen, setLineOpen] = useState<Record<string, boolean>>({});
+  const [sel, setSel] = useState<{ key: string; el: HTMLElement; hz: string } | null>(null);
+  // The dictionary by hanzi, for splitting lines into tappable words.
+  const dict = useMemo(() => { const m = new Map<string, Word>(); for (const w of words) if (w.hz && !m.has(w.hz)) m.set(w.hz, w); return m; }, [words]);
+  const longest = useMemo(() => Math.min(8, Math.max(1, ...Array.from(dict.keys(), (k) => Array.from(k).length))), [dict]);
+  const close = useCallback(() => setSel(null), []);
+  const selWord = sel ? dict.get(sel.hz) : undefined;
+  const setStatus = (w: Word, s: Status) => {
+    if (w.status === s) return;
+    const today = localToday();
+    enqueue({ type: 'status', id: w.id, status: s, today });
+    patchWord(w.id, { status: s, ...manualStatus(s, today) });
+  };
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -153,21 +170,45 @@ function TextPane({ d, opt, setOpt }: { d: TextDetail; opt: { py: boolean; en: b
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 1.8 L12 7 L3 12.2 Z" fill="#1C1A18" /></svg>Play all
         </button>
       </div>
+      {dict.size > 0 && <p className="muted" style={{ margin: '-4px 0 0', fontSize: 13 }}>Tap a word for its pinyin, meaning and status.</p>}
       {d.hints.map((h, i) => <p key={i} style={{ margin: 0, padding: '10px 12px', border: '1.5px dashed var(--ink)', borderRadius: 12, background: 'var(--paper)', fontSize: 14, lineHeight: 1.45 }}>{h}</p>)}
       {d.parts.map((p, i) => (
         <section key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {p.title && <h2 className="serif" style={{ margin: '0 0 4px', fontSize: 18 }}>Part {p.title}</h2>}
-          {p.lines.map((l, j) => (
-            <div key={j} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0', borderBottom: '1.5px dashed rgba(28,26,24,0.3)' }}>
-              {l.who && <span aria-hidden="true" style={{ flex: 'none', width: 26, height: 26, marginTop: 2, borderRadius: '50%', border: '1.5px solid var(--ink)', background: WHO_BG[l.who] ?? 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>{l.who}</span>}
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span className="hz book-line" lang="zh-Hans" style={{ fontWeight: 400, fontSize: 20, lineHeight: 1.4 }}>{l.who && <span className="sr-only">{l.who}: </span>}{l.zh}</span>
-                {opt.py && l.py && <span className="muted book-py" style={{ fontSize: 13, lineHeight: 1.35 }}>{l.py}</span>}
-                {opt.en && l.en && <span className="book-en" style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, lineHeight: 1.35 }}>{l.en}</span>}
+          {p.lines.map((l, j) => {
+            const key = `${i}-${j}`;
+            const open = !!lineOpen[key];
+            const canTranslate = !!(l.py || l.en);
+            return (
+              <div key={j} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0', borderBottom: '1.5px dashed rgba(28,26,24,0.3)' }}>
+                {l.who && <span aria-hidden="true" style={{ flex: 'none', width: 26, height: 26, marginTop: 4, borderRadius: '50%', border: '1.5px solid var(--ink)', background: WHO_BG[l.who] ?? 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>{l.who}</span>}
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <span className="hz book-line" lang="zh-Hans" style={{ fontWeight: 400, fontSize: 20, lineHeight: 1.6 }}>
+                    {l.who && <span className="sr-only">{l.who}: </span>}
+                    {tokenize(l.zh, (w) => dict.has(w), longest).map((k, n) => {
+                      if (!k.w) return <span key={n}>{k.t}</span>;
+                      const id = `${key}-${n}`;
+                      const on = sel?.key === id;
+                      const st = dict.get(k.t)?.status;
+                      return (
+                        <button key={n} type="button" className="tok" aria-expanded={on} aria-haspopup="dialog"
+                          style={on && st ? { background: STATUS_BG[st] } : undefined}
+                          onClick={(e) => setSel(on ? null : { key: id, el: e.currentTarget, hz: k.t })}>{k.t}</button>
+                      );
+                    })}
+                  </span>
+                  {(opt.py || open) && l.py && <span className="muted book-py" style={{ fontSize: 13, lineHeight: 1.35 }}>{l.py}</span>}
+                  {(opt.en || open) && l.en && <span className="book-en" style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, lineHeight: 1.35 }}>{l.en}</span>}
+                </div>
+                {canTranslate && (
+                  <button type="button" aria-pressed={open} onClick={() => setLineOpen((s) => ({ ...s, [key]: !open }))} aria-label="Translate this line" title="Translate this line" className="line-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8 L11 14 M4 14 L10 8 L12 5 M2 5 H14 M7 2 H8 M22 22 L17 12 L12 22 M14 18 H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                )}
+                <button type="button" onClick={() => speak(l.zh)} aria-label={`Listen: ${l.zh}`} style={{ flex: 'none', width: 44, height: 44, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon.Speaker size={20} /></button>
               </div>
-              <button type="button" onClick={() => speak(l.zh)} aria-label={`Listen: ${l.zh}`} style={{ flex: 'none', width: 44, height: 44, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon.Speaker size={20} /></button>
-            </div>
-          ))}
+            );
+          })}
         </section>
       ))}
       {d.loose && opt.py && d.pinyin.length > 0 && <Block title="Pinyin" lines={d.pinyin} />}
@@ -182,6 +223,7 @@ function TextPane({ d, opt, setOpt }: { d: TextDetail; opt: { py: boolean; en: b
         </div>
       ))}
       {d.corrected && <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.45 }}><strong>Corrected from the original:</strong> {d.corrected}</p>}
+      {sel && selWord && <WordPopover anchor={sel.el} word={selWord} onClose={close} onStatus={(s) => setStatus(selWord, s)} />}
     </>
   );
 }

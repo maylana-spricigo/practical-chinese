@@ -194,3 +194,26 @@ const RANK: Record<TextStatus, number> = { Studying: 0, Reviewing: 0, 'Not start
 export function shelfOrder(a: BookText, b: BookText): number {
   return RANK[a.status] - RANK[b.status] || (a.lesson || 999) - (b.lesson || 999) || a.title.localeCompare(b.title);
 }
+
+export interface Token { t: string; w: boolean }
+/**
+ * Splits a line into dictionary words, longest match first; everything else
+ * (punctuation, names, words not in the dictionary) stays as plain text.
+ */
+export function tokenize(s: string, has: (w: string) => boolean, longest = 6): Token[] {
+  const chars = Array.from(s);
+  const out: Token[] = [];
+  let i = 0;
+  while (i < chars.length) {
+    let hit = '';
+    for (let n = Math.min(longest, chars.length - i); n >= 1; n--) {
+      const w = chars.slice(i, i + n).join('');
+      if (/\p{Script=Han}/u.test(w) && has(w)) { hit = w; i += n; break; }
+    }
+    if (hit) { out.push({ t: hit, w: true }); continue; }
+    const last = out[out.length - 1];
+    if (last && !last.w) last.t += chars[i]; else out.push({ t: chars[i], w: false });
+    i++;
+  }
+  return out;
+}

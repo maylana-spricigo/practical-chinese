@@ -177,3 +177,17 @@ input { font: inherit; color: inherit; }
   .book-py { font-size: 15px !important; }
   .book-en { font-size: 17px !important; }
 }
+
+/* ---------- Reader: tappable words and their pop-up ---------- */
+.tok { border: none; border-bottom: 2px dotted rgba(28,26,24,0.45); border-radius: 4px; background: transparent; padding: 0 1px; margin: 0; font: inherit; color: inherit; line-height: inherit; cursor: pointer; }
+.tok:hover { background: rgba(28,26,24,0.07); }
+.line-btn { flex: none; width: 40px; height: 40px; margin-top: 2px; border-radius: 10px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.line-btn[aria-pressed='true'] { background: var(--ink); color: var(--cream); }
+.word-pop { position: fixed; z-index: 60; width: max-content; min-width: 208px; max-width: min(300px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 12px 10px 14px; background: var(--paper); border: 2px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); font-size: 14px; line-height: 1.3; display: flex; flex-direction: column; gap: 6px; color: var(--ink); }
+.word-pop-arrow { position: absolute; top: -8px; width: 12px; height: 12px; background: var(--paper); border-left: 2px solid var(--ink); border-top: 2px solid var(--ink); transform: rotate(45deg); }
+.word-pop-arrow.down { top: auto; bottom: -8px; transform: rotate(225deg); }
+.word-pop-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; }
+.word-pop-status { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 6px 4px 0; border-top: 1.5px dashed rgba(28,26,24,0.3); }
+.word-pop-status::-webkit-scrollbar { display: none; }
+.word-pop-status button { flex: none; white-space: nowrap; min-height: 32px; padding: 0 8px; border-radius: 999px; border: 1.5px solid transparent; background: transparent; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--grey); }
+.word-pop-status button[aria-checked='true'] { border-color: var(--ink); background: #fff; font-weight: 700; color: var(--ink); }

@@ -67,3 +67,15 @@ describe('helpers', () => {
     expect(list.sort(shelfOrder).map((x) => x.code)).toEqual(['W12', 'W2', 'W3', 'W', 'W1']);
   });
 });
+
+import { tokenize } from './books';
+describe('tokenize', () => {
+  const dict = new Set(['我', '在', '市场', '市场部', '工作', '请多指教', '名片', '的', '这', '是']);
+  const show = (s: string) => tokenize(s, (w) => dict.has(w)).map((k) => (k.w ? `[${k.t}]` : k.t)).join('');
+  it('takes the longest dictionary word', () => {
+    expect(show('我在市场部工作。')).toBe('[我][在][市场部][工作]。');
+  });
+  it('keeps unknown characters and punctuation together as plain text', () => {
+    expect(show('这是花海的名片，请多指教！')).toBe('[这][是]花海[的][名片]，[请多指教]！');
+  });
+});

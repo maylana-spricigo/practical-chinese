@@ -51,7 +51,7 @@ export default function Dictionary() {
   const store = useStore('words');
   const words = store.items;
   const wide = useWide();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(() => routeParams().get('q') || '');
   const [topic, setTopic] = useState(() => routeParams().get('topic') || 'all');
   const [status, setStatus] = useState<'all' | Status>('all');
   const [lessons, setLessons] = useState<string[]>(() => routeParams().getAll('lesson'));

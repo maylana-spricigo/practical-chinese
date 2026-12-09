@@ -21,6 +21,11 @@ export const DEMO_WORDS: Word[] = [
   W('d13', '公共汽车', 'gōnggòng qìchē', 'bus', ['Daily Life'], 'New', 0, null, 'noun', '辆 liàng'),
   W('d14', '看', 'kàn', 'to watch; to look', ['Daily Life'], 'Known', 4, '2099-01-01', 'verb', '', '我们看电影吧。', 'Wǒmen kàn diànyǐng ba.', 'Let’s watch a movie.', ['d15']),
   W('d15', '电影', 'diànyǐng', 'movie', ['Daily Life'], 'Learning', 2, '2099-01-01', 'noun', '部 bù'),
+  W('d16', '名片', 'míngpiàn', 'business card', ['Work'], 'New', null, null, 'noun', '张 zhāng'),
+  W('d17', '请多指教', 'qǐng duō zhǐjiào', 'please guide me (polite, when meeting)', ['Greetings', 'Work'], 'Learning', 1, '2020-01-01', 'set expression'),
+  W('d18', '我', 'wǒ', 'I, me', ['Greetings'], 'Known', 5, '2099-01-01', 'pronoun'),
+  W('d19', '还是', 'háishi', 'or (in questions offering a choice)', ['Daily Life'], 'Learning', 2, '2020-01-01', 'conjunction'),
+  W('d20', '先生', 'xiānsheng', 'Mr., sir', ['Greetings', 'People'], 'Known', 4, '2099-01-01', 'noun'),
 ];
 
 import type { Sentence } from '../../shared/types';
