@@ -16,7 +16,7 @@ import type { Status } from '../../shared/srs';
 import KeyPrompt from './KeyPrompt';
 
 type Tab = 'text' | 'patterns' | 'notes' | 'words';
-const WHO_BG: Record<string, string> = { A: 'var(--pink)', B: 'var(--sage)', 甲: 'var(--pink)', 乙: 'var(--sage)' };
+const PUNCT = /^[，。！？、；：…—“”‘’（）《》.,!?;:)\]]+/;
 
 export default function BookText() {
   const id = routeParams().get('id');
@@ -181,21 +181,33 @@ function TextPane({ d, opt, setOpt, words }: { d: TextDetail; opt: { py: boolean
             const canTranslate = !!(l.py || l.en);
             return (
               <div key={j} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0', borderBottom: '1.5px dashed rgba(28,26,24,0.3)' }}>
-                {l.who && <span aria-hidden="true" style={{ flex: 'none', width: 26, height: 26, marginTop: 4, borderRadius: '50%', border: '1.5px solid var(--ink)', background: WHO_BG[l.who] ?? 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>{l.who}</span>}
+                {l.who && <span aria-hidden="true" className="who">{l.who}</span>}
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
                   <span className="hz book-line" lang="zh-Hans" style={{ fontWeight: 400, fontSize: 20, lineHeight: 1.6 }}>
                     {l.who && <span className="sr-only">{l.who}: </span>}
-                    {tokenize(l.zh, (w) => dict.has(w), longest).map((k, n) => {
-                      if (!k.w) return <span key={n}>{k.t}</span>;
-                      const id = `${key}-${n}`;
-                      const on = sel?.key === id;
-                      const st = dict.get(k.t)?.status;
-                      return (
-                        <button key={n} type="button" className="tok" aria-expanded={on} aria-haspopup="dialog"
-                          style={on && st ? { background: STATUS_BG[st] } : undefined}
-                          onClick={(e) => setSel(on ? null : { key: id, el: e.currentTarget, hz: k.t })}>{k.t}</button>
-                      );
-                    })}
+                    {(() => {
+                      const toks = tokenize(l.zh, (w) => dict.has(w), longest);
+                      // Punctuation right after a word stays on the same line as the word.
+                      const lead = (s: string) => s.match(PUNCT)?.[0] ?? '';
+                      return toks.map((k, n) => {
+                        if (!k.w) {
+                          const prev = toks[n - 1];
+                          const text = prev?.w ? k.t.slice(lead(k.t).length) : k.t;
+                          return text ? <span key={n}>{text}</span> : null;
+                        }
+                        const id = `${key}-${n}`;
+                        const on = sel?.key === id;
+                        const st = dict.get(k.t)?.status;
+                        const next = toks[n + 1];
+                        const tail = next && !next.w ? lead(next.t) : '';
+                        const btn = (
+                          <button type="button" className="tok" aria-expanded={on} aria-haspopup="dialog"
+                            style={on && st ? { background: STATUS_BG[st] } : undefined}
+                            onClick={(e) => setSel(on ? null : { key: id, el: e.currentTarget, hz: k.t })}>{k.t}</button>
+                        );
+                        return tail ? <span key={n} style={{ whiteSpace: 'nowrap' }}>{btn}{tail}</span> : <span key={n}>{btn}</span>;
+                      });
+                    })()}
                   </span>
                   {(opt.py || open) && l.py && <span className="muted book-py" style={{ fontSize: 13, lineHeight: 1.35 }}>{l.py}</span>}
                   {(opt.en || open) && l.en && <span className="book-en" style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 15, lineHeight: 1.35 }}>{l.en}</span>}
