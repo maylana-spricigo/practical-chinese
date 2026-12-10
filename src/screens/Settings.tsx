@@ -5,7 +5,7 @@ import { DEFAULT_LABEL } from '../lib/settings';
 import { BUILD_TIME, lastSynced, updateApp } from '../lib/update';
 import { useStore } from '../lib/store';
 
-const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'this version');
+const day = (iso: string) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'this version');
 function ago(ms: number) {
   if (!ms) return 'not synced yet';
   const m = Math.round((Date.now() - ms) / 60000);

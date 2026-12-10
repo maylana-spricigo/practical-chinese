@@ -30,16 +30,38 @@ export async function updateApp(): Promise<{ result: 'reloading' | 'current'; un
   const unsent = pendingCount();
   await Promise.all([refresh('words', true), refresh('sentences', true)]);
 
+  const newer = await serverIsNewer();
   const sw = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
-  if (!sw) return { result: 'current', unsent };
-  try { await sw.update(); } catch { return { result: 'current', unsent }; }
-  const incoming = sw.installing || sw.waiting;
-  if (!incoming) return { result: 'current', unsent };
-  // The new version takes over by itself (autoUpdate); reload once it does.
-  await Promise.race([
-    new Promise<void>((r) => navigator.serviceWorker.addEventListener('controllerchange', () => r(), { once: true })),
-    wait(10000),
-  ]);
-  location.reload();
-  return { result: 'reloading', unsent };
+  if (sw) {
+    try { await sw.update(); } catch { /* offline: the check above decides */ }
+    const incoming = sw.installing || sw.waiting;
+    if (incoming) {
+      // The new version takes over by itself (autoUpdate); reload once it does.
+      await Promise.race([
+        new Promise<void>((r) => navigator.serviceWorker.addEventListener('controllerchange', () => r(), { once: true })),
+        wait(10000),
+      ]);
+      location.reload();
+      return { result: 'reloading', unsent };
+    }
+  }
+  // The new version may already be installed in the background while this page still runs the old one.
+  if (newer) {
+    location.reload();
+    return { result: 'reloading', unsent };
+  }
+  return { result: 'current', unsent };
+}
+
+/** True when the server has a different build from the one running here. */
+async function serverIsNewer(): Promise<boolean> {
+  if (!BUILD_TIME) return false;
+  try {
+    const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return false;
+    const { build } = (await res.json()) as { build?: string };
+    return !!build && build !== BUILD_TIME;
+  } catch {
+    return false;
+  }
 }
