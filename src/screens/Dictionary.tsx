@@ -11,6 +11,10 @@ import { TOPICS, type Word } from '../../shared/types';
 import { COURSES, isLessonCode, lessonList } from '../../shared/rounds';
 import KeyPrompt from './KeyPrompt';
 
+/** How many word cards to draw at a time. */
+const PAGE = 50;
+const fmt = (n: number) => n.toLocaleString('en');
+
 const STATUS_BG: Record<Status, string> = { New: 'var(--orange)', Learning: 'var(--pink)', Known: 'var(--sage)' };
 const norm = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, '');
 const SORTS = [
@@ -77,15 +81,32 @@ export default function Dictionary() {
     return ws;
   }, [words, q, topic, status, lessons, sort]);
 
+  // Only part of the list is drawn; more cards are added as you scroll near the end.
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => { setLimit(PAGE); }, [q, topic, status, lessons, sort]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const more = list.length > limit;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setLimit((n) => n + PAGE); }, { root: scroller.current, rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, limit, list]);
+  const shown = more ? list.slice(0, limit) : list;
+
   // On a computer the word panel is always there: show the first word until you pick one.
   const shownId = wide ? (openId && list.some((w) => w.id === openId) ? openId : list[0]?.id ?? null) : openId;
   const open = words?.find((w) => w.id === shownId) ?? null;
   const move = (d: number) => {
     if (!list.length) return;
     const i = list.findIndex((w) => w.id === shownId);
-    const next = list[Math.max(0, Math.min(list.length - 1, (i < 0 ? 0 : i) + d))];
+    const j = Math.max(0, Math.min(list.length - 1, (i < 0 ? 0 : i) + d));
+    const next = list[j];
+    if (j >= limit) setLimit(j + PAGE);
     setOpenId(next.id);
-    document.getElementById(`w-${next.id}`)?.scrollIntoView({ block: 'nearest' });
+    requestAnimationFrame(() => document.getElementById(`w-${next.id}`)?.scrollIntoView({ block: 'nearest' }));
   };
   useKeys(wide ? {
     '/': () => search.current?.focus(),
@@ -141,8 +162,13 @@ export default function Dictionary() {
   );
 
   const wordList = words && (
-    <div className="scroll" style={{ padding: wide ? '4px 20px 24px' : '0 16px 16px' }}>
-      {list.map((w) => {
+    <div ref={scroller} className="scroll" style={{ padding: wide ? '4px 20px 24px' : '0 16px 16px' }}>
+      {list.length > 0 && (
+        <p className="muted" aria-live="polite" style={{ margin: wide ? '18px 12px 10px' : '18px 0 10px', fontSize: 13 }}>
+          Showing {fmt(shown.length)} of {fmt(list.length)} {list.length === 1 ? 'word' : 'words'}
+        </p>
+      )}
+      {shown.map((w) => {
         const on = wide && w.id === shownId;
         const codes = (w.lessons ?? []).filter(isLessonCode).join(' · ');
         return (
@@ -164,6 +190,11 @@ export default function Dictionary() {
           </button>
         );
       })}
+      {more && (
+        <div ref={sentinel} style={{ padding: '16px 0', display: 'flex', justifyContent: 'center' }}>
+          <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="pill" style={{ minHeight: 40, padding: '0 16px', fontSize: 13, background: 'transparent' }}>Show {fmt(Math.min(PAGE, list.length - limit))} more</button>
+        </div>
+      )}
       {list.length === 0 && (
         <div style={{ padding: '48px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
           <p className="hz" style={{ margin: 0, fontSize: 40 }}>空</p>
@@ -191,7 +222,6 @@ export default function Dictionary() {
                 <button type="button" onClick={clearAll} style={{ border: 'none', background: 'transparent', padding: '4px 0', fontSize: 12, fontWeight: 600, textDecoration: 'underline' }}>Reset</button>
               </div>
               <FilterControls f={filters} compact />
-              <p className="muted" style={{ margin: 0, fontSize: 12 }}>{list.length} {list.length === 1 ? 'word' : 'words'} shown</p>
             </aside>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>{wordList}</div>
             <aside aria-label="Word details" className="scroll" style={{ flex: 'none', width: 380, borderLeft: '2px solid var(--ink)', padding: '20px 24px', gap: 14 }}>

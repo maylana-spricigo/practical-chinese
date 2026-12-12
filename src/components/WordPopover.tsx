@@ -7,6 +7,8 @@ import type { Word } from '../../shared/types';
 import type { Status } from '../../shared/srs';
 
 export const STATUS_BG: Record<Status, string> = { New: 'var(--orange)', Learning: 'var(--pink)', Known: 'var(--sage)' };
+/** Darker shades of the status colours, for the dotted line under a word in a text (the light ones vanish on cream). */
+export const STATUS_LINE: Record<Status, string> = { New: '#D2541A', Learning: '#C9607A', Known: '#5E7350' };
 const EDGE = 16; // keep this far from the screen's edges
 const GAP = 10; // between the word and the pop-up
 

@@ -7,7 +7,7 @@ import { read, write } from '../lib/storage';
 import { speak } from '../lib/speak';
 import { patchWord, useStore } from '../lib/store';
 import { enqueue } from '../lib/sync';
-import WordPopover, { STATUS_BG } from '../components/WordPopover';
+import WordPopover, { STATUS_BG, STATUS_LINE } from '../components/WordPopover';
 import { localToday, manualStatus } from '../../shared/srs';
 import { useWide } from '../lib/wide';
 import { BOOK_COURSES, courseColor, TEXT_STATUSES, tokenize, type Pattern, type TextDetail, type TextStatus } from '../../shared/books';
@@ -170,7 +170,16 @@ function TextPane({ d, opt, setOpt, words }: { d: TextDetail; opt: { py: boolean
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 1.8 L12 7 L3 12.2 Z" fill="#1C1A18" /></svg>Play all
         </button>
       </div>
-      {dict.size > 0 && <p className="muted" style={{ margin: '-4px 0 0', fontSize: 13 }}>Tap a word for its pinyin, meaning and status.</p>}
+      {dict.size > 0 && (
+        <div style={{ margin: '-4px 0 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>Tap a word for its pinyin, meaning and status.</p>
+          <p className="muted" style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 12 }}>
+            {(['New', 'Learning', 'Known'] as const).map((s) => (
+              <span key={s} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 18, borderBottom: `2px dotted ${STATUS_LINE[s]}` }} />{s}</span>
+            ))}
+          </p>
+        </div>
+      )}
       {d.hints.map((h, i) => <p key={i} style={{ margin: 0, padding: '10px 12px', border: '1.5px dashed var(--ink)', borderRadius: 12, background: 'var(--paper)', fontSize: 14, lineHeight: 1.45 }}>{h}</p>)}
       {d.parts.map((p, i) => (
         <section key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -202,7 +211,7 @@ function TextPane({ d, opt, setOpt, words }: { d: TextDetail; opt: { py: boolean
                         const tail = next && !next.w ? lead(next.t) : '';
                         const btn = (
                           <button type="button" className="tok" aria-expanded={on} aria-haspopup="dialog"
-                            style={on && st ? { background: STATUS_BG[st] } : undefined}
+                            style={{ borderBottomColor: st ? STATUS_LINE[st] : undefined, background: on && st ? STATUS_BG[st] : undefined }}
                             onClick={(e) => setSel(on ? null : { key: id, el: e.currentTarget, hz: k.t })}>{k.t}</button>
                         );
                         return tail ? <span key={n} style={{ whiteSpace: 'nowrap' }}>{btn}{tail}</span> : <span key={n}>{btn}</span>;
