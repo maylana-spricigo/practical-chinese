@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { lessonCode, parseText, TEXT_STATUSES, titleZh, type Block, type BookText, type BooksResponse, type Pattern, type TextStatus, type TextStatusRequest } from '../shared/books';
-import { authorize, body, fail, isDate, notion } from './_lib';
+import { authorize, body, fail, isDate, MAX_ROWS, notion } from './_lib';
 
 const TEXTS_DS = process.env.NOTION_TEXTS_DATA_SOURCE || '43110ad0-4071-8194-a353-000b9468d5da';
 const PATTERNS_DS = process.env.NOTION_PATTERNS_DATA_SOURCE || 'dc2cef68-3d24-476e-a601-1c7c8e4f38a0';
@@ -49,7 +49,7 @@ async function all(ds: string): Promise<any[]> {
     const r: any = await notion.dataSources.query({ data_source_id: ds, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) } as any);
     for (const page of r.results) if (page.object === 'page' && 'properties' in page) out.push(page);
     cursor = r.has_more ? r.next_cursor ?? undefined : undefined;
-  } while (cursor && out.length < 1000);
+  } while (cursor && out.length < MAX_ROWS);
   return out;
 }
 

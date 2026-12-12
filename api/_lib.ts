@@ -86,12 +86,15 @@ export function toSentence(page: { id: string; properties: Props }): Sentence {
   };
 }
 
-export async function querySentences(filter?: any, cap = 1000): Promise<Sentence[]> {
+/** Safety limit for reading a whole database (Notion returns 100 rows per call). The dictionary has ~1,260 words. */
+export const MAX_ROWS = 10_000;
+
+export async function querySentences(filter?: any, cap = MAX_ROWS): Promise<Sentence[]> {
   const pages = await queryPages(SENTENCES_DS, filter, undefined, cap);
   return pages.map(toSentence).filter((s) => s.hz);
 }
 
-async function queryPages(ds: string, filter?: any, sorts?: any[], cap = 1000): Promise<any[]> {
+async function queryPages(ds: string, filter?: any, sorts?: any[], cap = MAX_ROWS): Promise<any[]> {
   const out: any[] = [];
   let cursor: string | undefined;
   do {
@@ -109,7 +112,7 @@ async function queryPages(ds: string, filter?: any, sorts?: any[], cap = 1000): 
 }
 
 /** Reads every page that matches a filter (Notion returns 100 per call). */
-export async function queryAll(filter?: any, sorts?: any[], cap = 1000): Promise<Word[]> {
+export async function queryAll(filter?: any, sorts?: any[], cap = MAX_ROWS): Promise<Word[]> {
   const out: Word[] = [];
   let cursor: string | undefined;
   do {
